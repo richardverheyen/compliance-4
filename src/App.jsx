@@ -87,78 +87,127 @@ const ProcessRow = ({ proc }) => {
   );
 };
 
-// --- UPDATED DASHBOARD ---
+const ReportingActions = ({ activeRegs }) => {
+  const getReports = (regId) => {
+    const reportMap = {
+      'aml-ctf-rules': [
+        { name: 'Suspicious Matter Report (SMR)', type: 'Urgent' },
+        { name: 'Large Transaction Report (TTR)', type: 'Routine' },
+        { name: 'Designated Foreign Country Report', type: 'Routine' }
+      ],
+      'gdpr': [
+        { name: 'Data Breach Notification', type: 'Critical' },
+        { name: 'DPIA Periodic Filing', type: 'Annual' }
+      ],
+      'fca-handbook': [
+        { name: 'RMAR Return', type: 'Quarterly' },
+        { name: 'Complaints Return', type: 'Bi-Annual' }
+      ]
+    };
+    return reportMap[regId] || [];
+  };
+
+  if (activeRegs.length === 0) return null;
+
+  return (
+    <div className="reporting-card">
+      <Typography variant="subtitle2" gutterBottom>REPORTING ACTIONS</Typography>
+      {activeRegs.map(reg => (
+        <Box key={reg.id} mb={2}>
+          <Typography variant="caption" color="primary" sx={{ fontWeight: 'bold', textTransform: 'uppercase' }}>
+            {reg.agency}
+          </Typography>
+          {getReports(reg.id).map((rpt, i) => (
+            <div key={i} className="action-item">
+              <Typography variant="body2">{rpt.name}</Typography>
+              <Button size="small" variant="outlined" sx={{ fontSize: '0.65rem' }}>File Report</Button>
+            </div>
+          ))}
+        </Box>
+      ))}
+    </div>
+  );
+};
+
+// --- NEW CALENDAR COMPONENT ---
+const ComplianceCalendar = () => {
+  const events = [
+    { date: 'MAR 31', title: 'Annual AML Compliance Report', agency: 'AUSTRAC', desc: 'Mandatory 2025/26 Review' },
+    { date: 'MAY 31', title: 'Motor Finance Redress Deadline', agency: 'FCA', desc: 'Final response period ends' },
+    { date: 'JUL 01', title: 'Tranche 2 Obligations Start', agency: 'AUSTRAC', desc: 'Real Estate/Legal sectors captured' },
+    { date: 'AUG 02', title: 'EU AI Act Enforcement', agency: 'GDPR/EC', desc: 'High-risk AI obligations apply' },
+    { date: 'SEP 15', title: 'Annual Privacy Audit', agency: 'GDPR', desc: 'DPO internal review due' }
+  ];
+
+  return (
+    <div className="calendar-widget">
+      <Typography variant="h6" gutterBottom>Compliance Calendar 2026</Typography>
+      {events.map((ev, i) => (
+        <div key={i} className="calendar-event">
+          <div className="event-date">{ev.date}</div>
+          <div className="event-info">
+            <strong>{ev.title}</strong>
+            <span>{ev.agency} — {ev.desc}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// --- REVISED DASHBOARD ---
 const Dashboard = ({ profileData, processes }) => {
+  // Logic to extract unique regulations currently in the process list
+  const activeRegs = useMemo(() => {
+    const ids = [...new Set(processes.map(p => p.regId))];
+    return REGULATIONS_DATA.filter(r => ids.includes(r.id));
+  }, [processes]);
+
   const stats = useMemo(() => {
-    if (processes.length === 0) return { score: 0, passing: 0, failing: 0, regStats: [] };
-    
+    const total = processes.length;
     const passing = processes.filter(p => p.isCompliant).length;
-    const failing = processes.length - passing;
-    const score = Math.round((passing / processes.length) * 100);
-
-    // Group processes by Regulation to determine per-reg confidence
-    const uniqueRegs = [...new Set(processes.map(p => p.regName))];
-    const regStats = uniqueRegs.map(name => {
-      const regProcs = processes.filter(p => p.regName === name);
-      const regPassing = regProcs.filter(p => p.isCompliant).length;
-      // Mocking confidence: based on passing % but with a slight "fudge factor" for realism
-      const confidence = Math.round((regPassing / regProcs.length) * 100);
-      
-      // Find the agency from our master data
-      const agency = REGULATIONS_DATA.find(r => r.name === name)?.agency || "Unknown";
-      
-      return { name, agency, confidence };
-    });
-
-    return { score, passing, failing, regStats };
+    return { 
+      score: total > 0 ? Math.round((passing / total) * 100) : 0,
+      total,
+      passing 
+    };
   }, [processes]);
 
   return (
     <div className="container">
-      <h1>Executive Dashboard</h1>
-      <Typography variant="h6" color="textSecondary" gutterBottom>
-        Business: {profileData?.businessName || 'Unregistered'}
-      </Typography>
+      <Typography variant="h4" gutterBottom>Executive Dashboard</Typography>
       
       <div className="dashboard-grid">
-        {/* UPDATED COMPLIANCE HEALTH WIDGET */}
+        {/* LEFT COLUMN: Health & Reporting */}
         <div className="column">
-          <h3>Compliance Health</h3>
-          <div className={`score-circle ${stats.score < 70 ? 'fail' : 'pass'}`}>
-            <span className="score-value">{stats.score}%</span>
+          <div className="health-kpi-row">
+            <div className={`score-circle-mini ${stats.score > 70 ? 'pass' : 'fail'}`}>
+              {stats.score}%
+            </div>
+            <div>
+              <Typography variant="h6">Overall Health</Typography>
+              <Typography variant="body2" color="textSecondary">
+                {stats.passing} of {stats.total} processes compliant
+              </Typography>
+            </div>
           </div>
+
+          <Divider />
           
-          <Divider style={{ margin: '1.5rem 0' }} />
-          
-          <Typography variant="subtitle2" color="textSecondary" gutterBottom>
-            ACTIVE REGULATORY COVERAGE
-          </Typography>
-          
-          {stats.regStats.length === 0 ? (
-            <Typography variant="body2">No active regulations tracked.</Typography>
-          ) : (
-            stats.regStats.map((reg, i) => (
-              <div key={i} className="reg-confidence-row">
-                <div className="reg-info">
-                  <strong>{reg.name}</strong>
-                  <span>{reg.agency}</span>
-                </div>
-                <div className="confidence-metric">
-                  <div className="confidence-label">
-                    Confidence: <span className={reg.confidence > 80 ? 'text-pass' : 'text-fail'}>{reg.confidence}%</span>
-                  </div>
-                  <div className="confidence-bar-bg">
-                    <div 
-                      className={`confidence-bar-fill ${reg.confidence > 80 ? 'bg-pass' : 'bg-warn'}`} 
-                      style={{ width: `${reg.confidence}%` }}
-                    ></div>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
+          <div style={{ marginTop: '1rem' }}>
+            <Typography variant="subtitle2" color="textSecondary">ACTIVE REGULATORS</Typography>
+            {activeRegs.map(reg => (
+              <Box key={reg.id} mt={1} mb={2}>
+                <Typography variant="body2"><strong>{reg.name}</strong> ({reg.agency})</Typography>
+                <div className="confidence-bar-bg"><div className="confidence-bar-fill bg-pass" style={{ width: '85%' }}></div></div>
+              </Box>
+            ))}
+          </div>
+
+          <ReportingActions activeRegs={activeRegs} />
         </div>
 
+        {/* RIGHT COLUMN: Processes & Calendar */}
         <div className="column">
           <h3>Process Status Breakdown</h3>
           {processes.length === 0 ? (
@@ -183,6 +232,8 @@ const Dashboard = ({ profileData, processes }) => {
               </Table>
             </TableContainer>
           )}
+
+          <ComplianceCalendar />
         </div>
       </div>
     </div>
@@ -246,38 +297,33 @@ function App() {
   const handleStartVerification = (reg) => {
     const newProcesses = reg.requirements.map(req => ({
       id: `${reg.id}-${Date.now()}-${req.title}`,
+      regId: reg.id, // CRITICAL: Added for ReportingActions matching
       regName: reg.name,
       title: req.title,
       steps: req.steps,
-      isCompliant: Math.random() > 0.4,
+      isCompliant: Math.random() > 0.3,
       timestamp: new Date().toLocaleDateString(),
-      // New Mocked Metadata fields
-      maintainer: "Compliance Operations Team",
-      runConditions: "Triggered by new customer onboarding or account modification",
-      overseer: "Head of Risk & Compliance"
+      maintainer: "Ops Compliance Team",
+      overseer: "Head of Risk",
+      runConditions: "Monthly Review or Event-Triggered"
     }));
-  
+
     const updated = [...processes, ...newProcesses];
     setProcesses(updated);
     if (syncEnabled) localStorage.setItem('processes', JSON.stringify(updated));
   };
 
-  const clearData = () => {
-    localStorage.clear();
-    window.location.reload();
-  };
+  const clearData = () => { localStorage.clear(); window.location.reload(); };
 
   return (
     <BrowserRouter>
       <Navbar syncEnabled={syncEnabled} setSyncEnabled={setSyncEnabled} onClear={clearData} />
-      
       <Routes>
         <Route path="/" element={<Dashboard profileData={profileData} processes={processes} />} />
-        <Route path="/processes" element={<ProcessesPage processes={processes}/>} />
-        <Route path="/regulations" element={<RegulationsList userServices={profileData?.services} />} />
-        <Route path="/regulations/:regId" element={<RegulationDetail userServices={profileData?.services} onStartVerification={handleStartVerification} />} />
+        <Route path="/processes" element={<ProcessesPage processes={processes} />} />
+        <Route path="/regulations" element={<RegulationsList />} />
+        <Route path="/regulations/:regId" element={<RegulationDetail onStartVerification={handleStartVerification} />} />
       </Routes>
-
       <Dialog open={showModal} fullWidth maxWidth="md">
         <DialogTitle>Business Onboarding</DialogTitle>
         <DialogContent>

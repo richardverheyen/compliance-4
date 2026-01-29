@@ -365,3 +365,78 @@
 
 .text-pass { color: #2e7d32; font-weight: bold; }
 .text-fail { color: #d32f2f; font-weight: bold; }
+
+/* Condensed Health Section */
+.health-kpi-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 1.5rem;
+}
+
+.score-circle-mini {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1.2rem;
+  border: 5px solid #eee;
+}
+
+.score-circle-mini.pass { border-color: #4caf50; color: #2e7d32; }
+.score-circle-mini.fail { border-color: #f44336; color: #d32f2f; }
+
+/* Reporting Actions */
+.reporting-card {
+  background: #fdfdfd;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-top: 1rem;
+}
+
+.action-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.action-btn {
+  text-transform: none !important;
+  font-size: 0.75rem !important;
+}
+
+/* Compliance Calendar */
+.calendar-widget {
+  margin-top: 2rem;
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.calendar-event {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #eee;
+}
+
+.event-date {
+  background: #f4f4f4;
+  padding: 5px;
+  border-radius: 4px;
+  min-width: 50px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 0.8rem;
+}
+
+.event-info strong { font-size: 0.85rem; display: block; }
+.event-info span { font-size: 0.75rem; color: #666; }
